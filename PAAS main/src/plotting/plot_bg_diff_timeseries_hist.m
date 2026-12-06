@@ -36,7 +36,11 @@ for i = 1:n_wl
     else
         % Optional common range for figures that must be compared directly.
         axis_limit = axis_limit_override;
-        axis_tick_limit = floor(axis_limit);
+        if axis_limit < 1
+            axis_tick_limit = round(axis_limit/1.07, 1);
+        else
+            axis_tick_limit = floor(axis_limit);
+        end
     end
 
     y0 = 0.77 - (i-1)*0.21;

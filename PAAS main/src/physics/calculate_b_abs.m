@@ -1,25 +1,26 @@
 function [b_abs,alpha,time,TimeStart,TimeEnd,time_highres, ...
         laser_wavelength] = calculate_b_abs( ...
-        paas,valve_functionality,corr_method,remove_start_segments_enabled, ...
+        paas,valve_functionality,corr_method, ...
         maximum_background_gap_hours)
 %CALCULATE_B_ABS Calculate absorption from imported PAAS data.
+%   Startup filtering is unconditional: discard (0,0) relay records and all
+%   records before the first subsequent background, including at data start.
+%   The optional fourth argument is the maximum background gap in hours.
 %   The signals are normalized by laser power, cell constant and gain.
+%   Assigned microphone RH factors scale X, Y and R before block averaging
+%   and background subtraction; resonance factors act on the net signal.
 %   Sample and background measurements are averaged by physical relay-state
 %   blocks, and the background is interpolated to each sample-block time.
+%   If assigned by add_resonance_response_factors, the sample-block mean
+%   resonance factor multiplies the net result after background subtraction.
 
-if nargin < 4 || isempty(remove_start_segments_enabled)
-    remove_start_segments_enabled = true;
-end
-if nargin < 5 || isempty(maximum_background_gap_hours)
+if nargin < 4 || isempty(maximum_background_gap_hours)
     maximum_background_gap_hours = 6;
 end
 
-% Remove instrument-start segments when appropriate. Pallas weekly files
-% contain zero-relay file-start markers that are valid, so this is disabled
-% in that campaign's configuration.
-if remove_start_segments_enabled
-    paas = remove_start_segments(paas, valve_functionality);
-end
+% Every campaign requires a valid background before retaining sample data.
+% A (0,0) relay record restarts this requirement.
+paas = remove_start_segments(paas, valve_functionality);
 
 lasers = unique(paas.Laser);
 gain_factor = paas.Calibration_Gain ./ paas.Lockin_Gain;
@@ -28,9 +29,18 @@ cell_constant = paas.Calbration_CellConstant;
 % Convert the lock-in components to inverse metres. Power values rejected
 % by quality control are NaN and therefore propagate as missing data.
 scale = gain_factor ./ (paas.Power .* cell_constant);
+if ismember('Microphone_RH_Factor', paas.Properties.VariableNames)
+    scale = scale .* paas.Microphone_RH_Factor;
+end
 paas.X = paas.X .* scale;
 paas.Y = paas.Y .* scale;
 paas.R = paas.R .* scale;
+if ismember('Resonance_Correction_Factor', paas.Properties.VariableNames)
+    invalid = ~isfinite(paas.Resonance_Correction_Factor);
+    paas.X(invalid) = NaN;
+    paas.Y(invalid) = NaN;
+    paas.R(invalid) = NaN;
+end
 
 [b_abs,alpha,time,TimeStart,TimeEnd,time_highres,laser_wavelength] = ...
     calculate_from_relay_blocks( ...
@@ -147,6 +157,18 @@ function [b_abs,alpha,time,TimeStart,TimeEnd,time_highres, ...
     end
 
     corrected_signal = sample_signal - bg_signal;
+    % Temperature-dependent acoustic factors act on the net particle signal,
+    % not on the much larger raw background. Scaling before interpolation
+    % would mix temperature changes into the background subtraction.
+    resonance_factor = ones(size(corrected_signal));
+    if ismember('Resonance_Correction_Factor', paas.Properties.VariableNames)
+        valid_factor = isfinite(paas.Resonance_Correction_Factor);
+        valid_signal = isfinite(paas.X) & isfinite(paas.Y);
+        rows = sample_rows & valid_factor & valid_signal;
+        subs = [laser_position(rows), block_to_sample(block_id(rows))];
+        resonance_factor = accumarray(subs, paas.Resonance_Correction_Factor(rows), ...
+            [n_lasers, n_sample], mean_omitnan, NaN);
+    end
     alpha = rad2deg(angle(corrected_signal));
     switch corr_method
         case 1
@@ -160,6 +182,7 @@ function [b_abs,alpha,time,TimeStart,TimeEnd,time_highres, ...
         otherwise
             error('corr_method must be 1, 2, 3 or 4.');
     end
+    b_abs = b_abs .* resonance_factor;
 
     time_highres = NaT(0, 0, 'TimeZone', paas.TimeStamp.TimeZone);
 

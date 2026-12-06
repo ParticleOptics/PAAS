@@ -11,25 +11,6 @@ This document follows that conversion from recorded data to the saved
 campaign statistics. The explanations of resonance and microphone-humidity
 corrections are adapted from the manuscript Supplementary Information (SI).
 
-## Implementation scope
-
-The published code and the local campaign analysis differ. The comparison
-below was checked on 6 December 2026 against published code at commit
-`609247349b8517c63606474cccd22983ac0f24a7`.
-
-| Processing | Published implementation | Local campaign extension |
-|---|---|---|
-| Phase, gain, power and background treatment | Implemented | Same core treatment |
-| Startup filtering | Controlled by `remove_start_segments_enabled`; removes a `(0,0)` interval and subsequent records until background resumes | Always requires a background at data start and after every `(0,0)` interval |
-| Resonance response | No scan-based correction in `run_campaign.m` | Accepted frequency scans and downstream temperature determine the correction |
-| Microphone sensitivity to RH | No RH correction in `run_campaign.m` | Manufacturer-based correction relative to calibration RH |
-| PAAS-4L-02-005 cell constant | Common value with a dated 405 nm override | Common 515 nm calibration value for all wavelengths; no separate 405 nm override |
-
-The local extensions described below are not installed by changing this
-document. Their MATLAB functions and configuration changes have not yet been
-published with this documentation update. A checkout of the published code
-therefore does not reproduce the updated campaign results.
-
 ## Running the analysis
 
 In [run/run_campaign.m](run/run_campaign.m), select the instrument, campaign,
@@ -131,13 +112,12 @@ laser-power convention must be used together. The empirical calibration
 already contains the modulation and lock-in amplitude conventions; no
 additional Fourier or peak-to-RMS factor is applied to aerosol absorption.
 
-The local PAAS-4L-02-005 configuration uses the pooled 515 nm calibration,
+The PAAS-4L-02-005 configuration uses the pooled 515 nm calibration,
 `c_cell_soll = 76654` at gain 300, for all wavelengths within the configured
-periods. This local choice replaces the dated 405 nm override in the published
-configuration. Photolysis treatment belongs to the NO₂ calibration that
+periods. There is no separate 405 nm override. Photolysis treatment belongs to the NO₂ calibration that
 determines Ccell; it is not applied again to ambient aerosol signals.
 
-The local code also supports campaign-specific `signal_corrections`, each
+The code also supports campaign-specific `signal_corrections`, each
 with a wavelength, period and dimensionless factor multiplying X, Y and R.
 These entries represent separately quantified signal changes. Their physical
 basis must be distinct from the scan-based resonance correction to avoid
@@ -161,11 +141,9 @@ near-zero power from producing large absorption artefacts. Payerne uses
 `Power_before_quality_filter` for diagnostics, and the routine reports the
 threshold and number of rejected records.
 
-Sample and background states are instrument-specific. In the local workflow,
+Sample and background states are instrument-specific. In the analysis,
 all records before the first valid background are removed. A `(0,0)` relay
 record restarts this exclusion until the next background, for every campaign.
-The published implementation still exposes the earlier optional startup
-filter; its behaviour is distinguished in the scope table above.
 
 ## Background subtraction and absorption
 
@@ -212,10 +190,10 @@ cannot enter the logarithmic AAE fit.
 ## Temperature and humidity corrections
 
 Temperature and humidity can change the acoustic response and microphone
-sensitivity. The following two corrections describe the local implementation
+sensitivity. The following two corrections are implemented
 for PAAS-4L-02-005, used in the Pallas and Hyytiälä analysis. They are assigned
 in separate calls in `run_campaign.m`; neither call overwrites the recorded
-X, Y or R. Other instruments do not receive these extensions.
+X, Y or R. Other instruments do not receive these corrections.
 
 ### Microphone sensitivity to humidity
 
@@ -261,7 +239,7 @@ relative to its resonant maximum. This physical argument follows the SI and
 [Miklós et al. (2001)](https://doi.org/10.1063/1.1353198).
 
 Frequency scans with NO₂-containing gas provide sufficient absorption to
-characterise the resonance. The local scan analysis fits an ordinary
+characterise the resonance. The scan analysis fits an ordinary
 Lorentzian to the squared lock-in magnitude:
 
 $$
@@ -309,9 +287,13 @@ RH-dependent resonance correction is applied in this operational workflow.
 
 ### Reference scans and calibration ramps
 
-The local `scan_anchored_temperature` mode reads `resonance_anchors.csv` from
+The `scan_anchored_temperature` mode reads the campaign’s
+`anchor_file` (`resonance_anchors.csv` for Hyytiälä or
+`resonance_anchors_pallas.csv` for Pallas) from
 the instrument-level `frequency_scan_results_folder` in `local_config.json`.
-An anchor identifies its source file, scan ID, wavelength, timestamp, carrier
+Supply the accepted anchor table and scan MAT files in that folder; measurement
+files are not included in this repository. An anchor identifies its source file,
+scan ID, wavelength, timestamp, carrier
 composition, mean downstream temperature, fitted f₀ and Q. In the manifest,
 `carrier_n2_fraction` denotes the NO₂-in-N₂ bottle fraction of the dry
 bottle/synthetic-air mixture: zero denotes air and one denotes pure N₂
@@ -323,7 +305,7 @@ across the Hyytiälä window replacement on 18 November 2025: the first accepted
 scan with the new windows is applied back to their installation. There is no
 interpolation between scan references.
 
-In the local `PAAS characterization/PAAS_Scan_Plot.m`, set
+In `PAAS characterization/PAAS_Scan_Plot.m`, set
 `review_anchors = true` to review the fits and choose **Add anchor** for a
 suitable scan. Specify its carrier gas or mixture fraction. Existing
 source-file/scan-ID entries require explicit replacement. The writer validates
@@ -333,7 +315,7 @@ refer to the same location. Adding a file alone does not accept a new anchor;
 existing campaign outputs also require reprocessing.
 
 NO₂ calibration ramps use their explicitly assigned scan MAT file, rather
-than the chronological campaign manifest. The local calibration routine
+than the chronological campaign manifest. The calibration routine
 refits its measured R to the R² model and calculates each step's correction
 from its temperature and modulation frequency. The mean factor scales both
 the net signal and its standard error. These routine ramps use N₂ for both
@@ -357,7 +339,7 @@ $$
 
 with downstream temperature in °C. The +5 K term is an assumed cell-to-sensor
 offset retained in this density conversion. It is not a measured offset and
-is not used in the local resonance correction. There is no measured-pressure
+is not used in the resonance correction. There is no measured-pressure
 correction. The STP conversion and the acoustic correction address different
 effects: number density and detuning, respectively.
 
@@ -405,13 +387,27 @@ its six-hour label is appropriate only when the analysis was run with
 `TT_statistics` contains wavelength-labelled fields such as `mean_405`,
 `std_405`, `sem_405` and `median_405`. AAE and the background diagnostics are
 calculated separately and are not added to that timetable by the run script.
-The local export also stores the resonance configuration and the exact
+The export also stores the resonance configuration and the exact
 anchor-manifest text and path when the correction is configured.
 
 For a reproducible campaign result, retain the input-file inventory, code
 revision, scientific configuration, selected method, averaging interval and
-clock convention. For the local extensions, also retain the accepted anchor
+clock convention. Also retain the accepted anchor
 table and microphone-RH settings. Check the import warnings, retained blocks,
 power thresholds and diagnostic figures when regenerating outputs. Raw files
 remain unchanged; scientific settings belong in version-controlled
 configuration and code, while machine-specific paths remain local.
+
+## Checking the corrections
+
+Run `run_correction_tests` after adding `PAAS main/tests` to the MATLAB path.
+These checks use synthetic signals and temporary anchor tables; they require
+neither campaign measurements nor `local_config.json`. They cover resonance
+amplitude scaling, window-change references, carrier conversion, microphone
+RH sensitivity, background subtraction, phase preservation and startup filtering.
+
+For an additional check against the configured calibration measurements, run
+`test_calibration_resonance_data(datafolder)`, where `datafolder` contains the
+raw calibration CSV files. This check also requires the reference scan MAT
+files and the scan-folder setting in `local_config.json`. It reads the data
+without regenerating saved calibration results.

@@ -1,36 +1,61 @@
 {
   "PAAS-4L-02-005": {
     "instrument_defaults": {
-      "c_cell_soll": 72244,
-      "c_cell_soll_overrides": [
-        {
-          "wavelength_nm": 405,
-          "cell_constant": 63327,
-          "period": ["2025-08-19 00:00:00", "2026-12-31 23:59:59"],
-          "reason": "Wavelength-specific linear-fit C405 after installation of the 785 nm laser and repositioning of all lasers"
-        }
-      ],
+      "c_cell_soll": 76654,
       "calibration_gain": 300,
       "Powermeter_Attenuation_soll_wl": {
         "405": 6.675,
         "473": 8.4619,
-        "515": 8.9310,
-        "520": 8.5670,
+        "515": 8.931,
+        "520": 8.567,
         "660": 7.8291,
         "785": 5.0398
+      },
+      "microphone_rh_correction": {
+        "enabled": true,
+        "coefficient_db_per_rh_percent": 0.02,
+        "reference_rh_percent": 1.55392229887597,
+        "rh_source": "downstream",
+        "model": "Knowles_EK_manufacturer",
+        "reference_basis": "Pooled 515 nm April-November 2026 calibration; equivalent RH retaining the existing pooled slope"
       }
     },
     "Hyytiala": {
-      "valve_functionality": [[-1, 0], [0, -1]],
-      "c_cell_soll_period": ["2021-12-21 00:00:00", "2026-12-31 23:59:59"],
-      "phase_angle_soll": 210,
-      "phase_angle_soll_period": ["2021-12-21 00:00:00", "2025-08-12 23:59:59"], 
-      "phase_angle_soll_lasers": [3],
-      "interlock_failure_period": [
-        ["2025-06-20 00:00:00", "2025-08-12 23:59:59"]
+      "valve_functionality": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          -1
+        ]
       ],
-      "interlock_failure_laser": [2],
-      "babs_range": [-5e-7, 1e-5],
+      "c_cell_soll_period": [
+        "2021-12-21 00:00:00",
+        "2026-12-31 23:59:59"
+      ],
+      "phase_angle_soll": 210,
+      "phase_angle_soll_period": [
+        "2021-12-21 00:00:00",
+        "2025-08-12 23:59:59"
+      ],
+      "phase_angle_soll_lasers": [
+        3
+      ],
+      "interlock_failure_period": [
+        [
+          "2025-06-20 00:00:00",
+          "2025-08-12 23:59:59"
+        ]
+      ],
+      "interlock_failure_laser": [
+        2
+      ],
+      "babs_range": [
+        -5e-07,
+        1e-05
+      ],
       "n_laser": 4,
       "BG": 0,
       "time_correction": {
@@ -53,34 +78,89 @@
             "shift_seconds": -3600
           }
         ]
-      }
       },
-
+      "resonance_corrections": [
+        {
+          "mode": "scan_anchored_temperature",
+          "anchor_file": "resonance_anchors.csv",
+          "wavelengths_nm": [
+            405,
+            473,
+            515,
+            660
+          ],
+          "period": [
+            "2024-03-20 00:00:00",
+            "2025-08-13 00:00:00"
+          ],
+          "window_change": "2025-11-18 00:00:00"
+        }
+      ]
+    },
     "Hyytiala_Phase2": {
-      "valve_functionality": [[-1, 0], [0, -1]],
-      "c_cell_soll_period": ["2024-12-21 00:00:00", "2026-12-31 23:59:59"],
+      "valve_functionality": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          -1
+        ]
+      ],
+      "c_cell_soll_period": [
+        "2024-12-21 00:00:00",
+        "2026-12-31 23:59:59"
+      ],
       "interlock_failure_period": [
-        ["2025-07-30 07:00:00", "2025-08-12 18:00:00"],
-        ["2025-11-18 21:04:45", "2025-11-18 22:00:41"],
-        ["2025-12-03 00:00:00", "2025-12-07 23:59:59"],
-        ["2025-12-21 00:00:00", "2026-02-10 23:59:59"]
+        [
+          "2025-07-30 07:00:00",
+          "2025-08-12 18:00:00"
+        ],
+        [
+          "2025-11-18 21:04:45",
+          "2025-11-18 22:00:41"
+        ],
+        [
+          "2025-12-03 00:00:00",
+          "2025-12-07 23:59:59"
+        ],
+        [
+          "2025-12-21 00:00:00",
+          "2026-02-10 23:59:59"
+        ]
       ],
       "interlock_failure_laser": [
         3,
         1,
         1,
-        1],
+        1
+      ],
       "phase_angle_soll": 225,
-      "phase_angle_soll_period": ["2024-12-21 00:00:00", "2026-12-21 23:59:59"], 
-      "phase_angle_soll_lasers": [0, 1, 2, 3],
-      "babs_range": [-5e-7, 5e-6],
+      "phase_angle_soll_period": [
+        "2024-12-21 00:00:00",
+        "2026-12-21 23:59:59"
+      ],
+      "phase_angle_soll_lasers": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "babs_range": [
+        -5e-07,
+        5e-06
+      ],
       "n_laser": 4,
       "BG": 0,
       "Powermeter_Attenuation_soll_overrides": [
         {
           "wavelength_nm": 785,
           "attenuation_dB": 5.1139,
-          "period": ["2025-08-19 00:00:00", "2025-11-18 00:00:00"],
+          "period": [
+            "2025-08-19 00:00:00",
+            "2025-11-18 00:00:00"
+          ],
           "reason": "MOD attenuation with one-window correction for in-cell power before replacement of the old WL11050-C7 windows"
         }
       ],
@@ -126,21 +206,66 @@
             "reason": "Autumn clock change duplicates the local 03:00 hour; shift every other sorted timestamp to separate the summer-time occurrence while retaining fixed UTC+2 output"
           }
         ]
-      }
       },
-
+      "resonance_corrections": [
+        {
+          "mode": "scan_anchored_temperature",
+          "anchor_file": "resonance_anchors.csv",
+          "wavelengths_nm": [
+            405,
+            515,
+            520,
+            660,
+            785
+          ],
+          "period": [
+            "2025-08-19 00:00:00",
+            "2027-01-01 00:00:00"
+          ],
+          "window_change": "2025-11-18 00:00:00"
+        }
+      ]
+    },
     "Pallas": {
-      "valve_functionality": [[-1, 0], [0, -1]],
-      "remove_start_segments_enabled": false,
-      "c_cell_soll_period": ["2021-12-21 00:00:00", "2023-12-21 23:59:59"],
-      "interlock_failure_period": [
-        ["1904-01-01 00:00:00", "1904-01-01 23:59:59"],
-        ["1904-01-01 00:00:00", "1904-01-01 23:59:59"]
+      "valve_functionality": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          -1
+        ]
       ],
-      "interlock_failure_laser": [3, 3],
+      "c_cell_soll_period": [
+        "2021-12-21 00:00:00",
+        "2023-12-21 23:59:59"
+      ],
+      "interlock_failure_period": [
+        [
+          "1904-01-01 00:00:00",
+          "1904-01-01 23:59:59"
+        ],
+        [
+          "1904-01-01 00:00:00",
+          "1904-01-01 23:59:59"
+        ]
+      ],
+      "interlock_failure_laser": [
+        3,
+        3
+      ],
       "phase_angle_soll": 225,
-      "phase_angle_soll_period": ["2021-12-21 00:00:00", "2023-12-21 23:59:59"], 
-      "phase_angle_soll_lasers": [0, 1, 2, 3],
+      "phase_angle_soll_period": [
+        "2021-12-21 00:00:00",
+        "2023-12-21 23:59:59"
+      ],
+      "phase_angle_soll_lasers": [
+        0,
+        1,
+        2,
+        3
+      ],
       "n_laser": 4,
       "BG": 0,
       "time_correction": {
@@ -163,10 +288,25 @@
             "shift_seconds": -3600
           }
         ]
-      }
-      }
+      },
+      "resonance_corrections": [
+        {
+          "mode": "scan_anchored_temperature",
+          "anchor_file": "resonance_anchors_pallas.csv",
+          "wavelengths_nm": [
+            405,
+            473,
+            515,
+            660
+          ],
+          "period": [
+            "2021-12-21 00:00:00",
+            "2023-12-22 00:00:00"
+          ]
+        }
+      ]
+    }
   },
-
   "PAAS-4L-02-004": {
     "instrument_defaults": {
       "c_cell_soll": 5821.3,
@@ -179,19 +319,48 @@
       }
     },
     "Payerne": {
-      "valve_functionality": [[0, -1], [-1, 0]],
+      "valve_functionality": [
+        [
+          0,
+          -1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
       "minimum_laser_power_fraction": 0.5,
       "laser_power_reference_percentile": 90,
       "maximum_background_pair_gap_hours": 6,
       "interlock_failure_period": [
-        ["2026-03-18 07:50:00", "2026-03-27 10:10:00"],
-        ["2026-03-27 21:40:00", "2026-05-29 09:00:00"]
+        [
+          "2026-03-18 07:50:00",
+          "2026-03-27 10:10:00"
+        ],
+        [
+          "2026-03-27 21:40:00",
+          "2026-05-29 09:00:00"
+        ]
       ],
-      "interlock_failure_laser": [1, 1],
-      "c_cell_soll_period": ["2026-02-17 00:00:00", "2100-12-31 23:59:59"],
+      "interlock_failure_laser": [
+        1,
+        1
+      ],
+      "c_cell_soll_period": [
+        "2026-02-17 00:00:00",
+        "2100-12-31 23:59:59"
+      ],
       "phase_angle_soll": 293,
-      "phase_angle_soll_period": ["2026-02-17 00:00:00", "2100-12-31 23:59:59"],
-      "phase_angle_soll_lasers": [0, 1, 2, 3],
+      "phase_angle_soll_period": [
+        "2026-02-17 00:00:00",
+        "2100-12-31 23:59:59"
+      ],
+      "phase_angle_soll_lasers": [
+        0,
+        1,
+        2,
+        3
+      ],
       "n_laser": 4,
       "BG": 0,
       "time_correction": {
@@ -203,13 +372,27 @@
       }
     }
   },
-
   "PAAS-3L-01-002": {
     "Ala-Honkajoki": {
-      "valve_functionality": [[-1, 0], [0, -1]],
+      "valve_functionality": [
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          -1
+        ]
+      ],
       "calibration_corr": 0.7984031936,
-      "calibration_corr_period": ["2021-12-21 00:00:00", "2024-12-21 23:59:59"],
-      "babs_range": [-1e-7, 3e-5]
+      "calibration_corr_period": [
+        "2021-12-21 00:00:00",
+        "2024-12-21 23:59:59"
+      ],
+      "babs_range": [
+        -1e-07,
+        3e-05
+      ]
     }
   }
 }

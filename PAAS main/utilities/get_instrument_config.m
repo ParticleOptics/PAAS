@@ -1,10 +1,11 @@
 function cfg = get_instrument_config(inst, camp)
 
 % --- Load scientific config
-C = load_json("config/instrument_config.json");
+root = fileparts(fileparts(mfilename('fullpath')));
+C = load_json(fullfile(root,"config/instrument_config.json"));
 
 % --- Load local config
-L = load_json("config/local_config.json");
+L = load_json(fullfile(root,"config/local_config.json"));
 
 % --- Extract scientific parameters
 % Start from parameters shared by every campaign for this instrument,
@@ -23,6 +24,11 @@ campaign_fields = fieldnames(campaign_cfg);
 for i = 1:numel(campaign_fields)
     field = campaign_fields{i};
     cfg.(field) = campaign_cfg.(field);
+end
+
+cfg.instrument_id = inst;
+if isfield(cfg,'resonance_corrections') && isfield(cfg.resonance_corrections,'mode')
+    cfg.frequency_scan_results_folder = get_frequency_scan_folder(inst);
 end
 
 % --- Extract local parameters

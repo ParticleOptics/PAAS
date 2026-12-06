@@ -1,8 +1,11 @@
 function paas = apply_raw_corrections(paas, cfg)
-%APPLY_CORRECTIONS Apply campaign-specific corrections to raw data:
+%APPLY_RAW_CORRECTIONS Apply campaign-specific corrections to raw data:
 %   - phase angle rotation
 %   - correction of cell constant
+%   - wavelength- and period-specific signal scaling
 %   - mark interlock failure periods as NaN
+% Resonance factors are assigned separately in run_campaign and applied
+% after background subtraction in calculate_b_abs.
 
     arguments
         paas table
@@ -248,6 +251,65 @@ function paas = apply_raw_corrections(paas, cfg)
                      'at %.0f nm for period %s to %s (%d points).\n\n'], ...
                 A_override, wl_target, datestr(period(1)), ...
                 datestr(period(2)), sum(idx));
+        end
+    end
+
+    % -------------------------------------------------------------
+    % Generic signal correction
+    % -------------------------------------------------------------
+    % Each configured entry applies a dimensionless multiplicative factor
+    % to all three lock-in signal representations. This keeps X, Y and R
+    % mutually consistent without changing laser power, attenuation or the
+    % cell constant. Resonance-response factors are handled separately.
+
+    if isfield(cfg,"signal_corrections") && ...
+       ~isempty(cfg.signal_corrections)
+
+        corrections = cfg.signal_corrections;
+
+        if ~ismember('Signal_Correction_Factor', ...
+                     paas.Properties.VariableNames)
+            paas.Signal_Correction_Factor = ones(height(paas), 1);
+        end
+
+        for i = 1:numel(corrections)
+            correction = corrections(i);
+
+            if ~isfield(correction,"wavelength_nm") || ...
+               ~isfield(correction,"factor") || ...
+               ~isfield(correction,"period")
+                warning(['Skipping signal_corrections entry %d: ' ...
+                         'wavelength_nm, factor and period are required.'], i)
+                continue
+            end
+
+            factor = double(correction.factor);
+            if ~isscalar(factor) || ~isfinite(factor) || factor <= 0
+                error(['signal_corrections entry %d has an invalid ' ...
+                       'factor. The factor must be a finite positive scalar.'], i)
+            end
+
+            correction_period = datetime(correction.period, ...
+                                         "TimeZone", paas.TimeStamp.TimeZone);
+            wavelength_nm = double(correction.wavelength_nm);
+            idx = paas.TimeStamp >= correction_period(1) & ...
+                  paas.TimeStamp <  correction_period(2) & ...
+                  abs(paas.Laser_WaveLength - wavelength_nm) < 1;
+
+            if ~any(idx)
+                continue
+            end
+
+            paas.X(idx) = paas.X(idx) .* factor;
+            paas.Y(idx) = paas.Y(idx) .* factor;
+            paas.R(idx) = paas.R(idx) .* factor;
+            paas.Signal_Correction_Factor(idx) = ...
+                paas.Signal_Correction_Factor(idx) .* factor;
+
+            fprintf(['Signal correction factor %.6f applied at %.0f nm ' ...
+                     'for period %s to %s (%d timestamps).\n\n'], ...
+                factor, wavelength_nm, datestr(correction_period(1)), ...
+                datestr(correction_period(2)), sum(idx));
         end
     end
 

@@ -19,13 +19,22 @@
 % Configuration values that are not present in JSON fall back to hard-coded
 % defaults here in the script.
 
-clear; close all; clc;
+if exist('calibration_dataset_date', 'var')
+    clearvars -except calibration_dataset_date calibration_batch_dates calibration_batch_index
+else
+    clearvars
+end
+close all; clc;
 
 %% CONFIGURATION
 homeDir = char(java.lang.System.getProperty('user.home'));
-folder       = fullfile(homeDir,'Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/NO2 calibration/data/');
-savefolder   = fullfile(homeDir,'Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/NO2 calibration/plots/');
-dataset_date = "2026_11_05";
+folder       = fullfile(homeDir,'Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/NO2 calibration/data/');
+savefolder   = fullfile(homeDir,'Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/NO2 calibration/plots/');
+if exist('calibration_dataset_date', 'var')
+    dataset_date = string(calibration_dataset_date);
+else
+    dataset_date = "2026_11_17_660nm";
+end
 
 select_periods_interactively = false; % you can select periods, but adding them to json is broken
 
@@ -39,6 +48,8 @@ yield = 0;
 % Get the folder of the currently running script
 scriptFolder = fileparts(mfilename('fullpath'));
 cd(scriptFolder);
+addpath(genpath(fullfile(fileparts(scriptFolder),'PAAS main')));
+calibration_instrument = 'PAAS_4L_02_005'; % This routine reads this instrument's data.
 
 period_file  = 'calibration_periods.json';
 db = jsondecode(fileread(period_file));
@@ -73,7 +84,15 @@ end
 %% Load calibration data
 paas = readtimetable(fullfile(folder,cfg.filename));
 LockIn_phase_set = paas.Lockin_Phasing(1);
-f_cal = paas.Laser_Frequency(1);
+% Use the same microphone RH reference as the aerosol analysis. Keep the
+% recorded complex components unchanged; normalise each sample in the fit.
+science_config=jsondecode(fileread(fullfile(fileparts(scriptFolder), ...
+    'PAAS main','config','instrument_config.json')));
+mic_cfg=science_config.(calibration_instrument).instrument_defaults;
+mic_cfg.instrument_id=calibration_instrument;
+paas=add_microphone_rh_factors(paas,mic_cfg);
+microphone_rh_correction_metadata=mic_cfg.microphone_rh_correction;
+
 
 %% Remove points after laser switching
 idx_change = find([false; diff(paas.Laser) ~= 0]);
@@ -240,6 +259,9 @@ for i = 1:n_laser
 
     temp = laser_data{i};
     phase_corrected_signal = temp.X ./ temp.Power;
+    if ismember('Microphone_RH_Factor',temp.Properties.VariableNames)
+        phase_corrected_signal=phase_corrected_signal.*temp.Microphone_RH_Factor;
+    end
 
     % Use an approximately one-minute moving window while allowing for
     % different logging intervals between calibration files.
@@ -322,8 +344,15 @@ for i = 1:n_laser
 
     T = laser_data{i};
 
-    mask = T.TimeStamp > BG_periods(1,1) & ...
-           T.TimeStamp < BG_periods(1,2);
+    % Combine every configured background block. Recent ramp calibrations
+    % bracket the concentration sequence with background measurements so that
+    % any warm-up or baseline drift is represented in the calibration rather
+    % than silently discarding the final background block.
+    mask = false(height(T),1);
+    for j = 1:size(BG_periods,1)
+        mask = mask | (T.TimeStamp > BG_periods(j,1) & ...
+                       T.TimeStamp < BG_periods(j,2));
+    end
 
     BG{i} = T(mask,:);
 
@@ -355,6 +384,9 @@ for i = 1:n_laser
 
     % Individual complex samples
     z_bg = bg.X./bg.Power + 1i*bg.Y./bg.Power;
+    if ismember('Microphone_RH_Factor',bg.Properties.VariableNames)
+        z_bg=z_bg.*bg.Microphone_RH_Factor;
+    end
 
     % Mean background
     BG_complex = mean(z_bg);
@@ -368,6 +400,9 @@ for i = 1:n_laser
 
         % Individual complex samples
         z = T.X./T.Power + 1i*T.Y./T.Power;
+        if ismember('Microphone_RH_Factor',T.Properties.VariableNames)
+            z=z.*T.Microphone_RH_Factor;
+        end
 
         % Mean signal
         S = mean(z);
@@ -414,16 +449,22 @@ NO2_ppb = flow_NO2./total_flow .* bottle_conc;
 %% Optional frequency correction
 if do_frequency_correction
 
-    [C,hFig] = resonance_correction(cfg.freq_scan, f_cal);
-    
-    for i = 1:n_laser
-        S_corr(i,:) = S_corr(i,:) .* C';
-    end
-
-% ---- Save figure ----
-fname = fullfile(savefolder, ...
-    sprintf('Frequency_correction_%s.png', dataset_date));
-exportgraphics(hFig, fname, 'Resolution', 300);
+    resonance_correction_metadata = calibration_resonance_factors( ...
+        calibration_instrument,cfg.freq_scan,period_data);
+    S_corr = S_corr .* resonance_correction_metadata.factor;
+    S_corr_std = S_corr_std .* resonance_correction_metadata.factor;
+    hFig=figure('Color','w');
+    pscan=resonance_correction_metadata.reference;
+    scatter(pscan.frequency,pscan.R.^2,18,'filled');hold on
+    ff=linspace(min(pscan.frequency),max(pscan.frequency),400);
+    plot(ff,pscan.amplitude./(1+(2*pscan.Q*(ff-pscan.f0)/pscan.f0).^2),'k-');
+    xlabel('Modulation frequency [Hz]');ylabel('R^2');
+    title(sprintf('Reference scan: f_0 = %.2f Hz, Q = %.2f',pscan.f0,pscan.Q));
+    legend('Measured','Ordinary Lorentzian','Location','best');
+    exportgraphics(hFig,fullfile(savefolder,sprintf('Frequency_correction_%s.png',dataset_date)), ...
+        'Resolution',300);
+else
+    resonance_correction_metadata=struct('mode','disabled');
 end
 
 
@@ -575,7 +616,7 @@ exportgraphics(gcf,...
 % Save plot data
 save(fullfile(savefolder,...
     sprintf('Calibration_%s.mat',dataset_date)), ...
-    'calibration_data')
+    'calibration_data','resonance_correction_metadata','microphone_rh_correction_metadata')
 end
 
 
@@ -838,116 +879,6 @@ end
 p = polyfit(NO2_fraction(:),f0_arr,1);
 
 f0_fun = @(x) polyval(p,x);
-
-end
-
-%% New resonance correction function
-% Fits a Lorenzian fit to measured resonance frequency measured with N2
-function [C,hFig] = resonance_correction(matfile,f_cal)
-
-% Load frequency scan
-S = load(matfile);
-
-p     = S.fit_parameters;
-f     = S.frequency;
-R     = S.R;
-f_fit = S.f_fit;
-R_fit = S.R_fit;
-
-% Lorentzian
-lorentz = @(f) p.offset + ...
-    p.amplitude .* ((p.f0./(2*p.Q)).^2) ./ ...
-    ((f-p.f0).^2 + (p.f0./(2*p.Q)).^2);
-
-% Correction factor
-R_peak = lorentz(p.f0);
-R_cal  = lorentz(f_cal);
-
-C = R_peak ./ R_cal;
-
-
-% ---------------------------------------------------------
-% Figure
-% ---------------------------------------------------------
-hFig = figure( ...
-    'Units','centimeters', ...
-    'Position',[5 5 14 10], ...
-    'Color','w');
-
-hold on
-
-% Raw data
-scatter(f,R,40,...
-    'MarkerFaceColor',[0.25 0.25 0.25],...
-    'MarkerEdgeColor','none')
-
-% Fit
-plot(f_fit,R_fit,...
-    'k',...
-    'LineWidth',2)
-
-% Peak frequency
-plot(p.f0,R_peak,...
-    'o',...
-    'MarkerSize',8,...
-    'MarkerFaceColor',[0.1 0.45 0.85],...
-    'MarkerEdgeColor','k')
-
-% Calibration frequency
-plot(f_cal,R_cal,...
-    's',...
-    'MarkerSize',8,...
-    'MarkerFaceColor',[0.85 0.25 0.25],...
-    'MarkerEdgeColor','k')
-
-% Visualize shift
-plot([f_cal p.f0],[R_cal R_cal],...
-    'Color',[0.5 0.5 0.5],...
-    'LineWidth',1.5)
-
-% Vertical guides
-xline(f_cal,':',...
-    'Color',[0.85 0.25 0.25],...
-    'LineWidth',1.5);
-
-xline(p.f0,':',...
-    'Color',[0.1 0.45 0.85],...
-    'LineWidth',1.5);
-
-% Text box
-text(0.03,0.97,...
-    sprintf(['f_{cal} = %.1f Hz\n' ...
-             'f_{0} = %.1f Hz\n' ...
-             '\\Deltaf = %.1f Hz\n' ...
-             'Correction = %.4f'], ...
-             f_cal,p.f0,p.f0-f_cal,C),...
-    'Units','normalized',...
-    'VerticalAlignment','top',...
-    'FontSize',10,...
-    'BackgroundColor','w')
-
-xlabel('Modulation frequency [Hz]')
-ylabel('PA signal [V W^{-1}]')
-
-legend({'Measurement','Lorentz fit',...
-        'Resonance peak','Calibration frequency'},...
-        'Location','best',...
-        'Box','off')
-
-grid on
-box on
-
-ax = gca;
-ax.FontName = 'Helvetica';
-ax.FontSize = 12;
-ax.LineWidth = 1.2;
-ax.TickDir = 'out';
-ax.GridAlpha = 0.15;
-ax.MinorGridAlpha = 0.08;
-ax.XMinorGrid = 'on';
-ax.YMinorGrid = 'on';
-title(sprintf('Resonance correction (Q = %.1f)',p.Q),...
-    'FontWeight','normal')
 
 end
 

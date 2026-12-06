@@ -7,11 +7,11 @@ project_root = fileparts(fileparts(mfilename('fullpath')));
 addpath(genpath(project_root))
 cd(project_root)
 
-instrument_SN = "PAAS_4L_02_004";
-campaign      = "Payerne"; % Hyytiala, Hyytiala_Phase2
+instrument_SN = "PAAS_4L_02_005";
+campaign      = "Hyytiala_Phase2"; % Hyytiala, Hyytiala_Phase2
 corr_method   = 3; % method to calculate b_abs
 
-time_av = 2; % in hours
+time_av = 6; % in hours
 
 % Plot selection. Each enabled entry creates one consolidated figure.
 plot_options = struct( ...
@@ -30,45 +30,48 @@ paas = load_raw_data(cfg);
 paas = apply_time_corrections(paas, cfg); % campaign-specific time corrections
 paas = apply_raw_corrections(paas, cfg);  % corrections to raw signal
 
-%% 3. Calculate absorption
-remove_start_segments_enabled = true;
-if isfield(cfg, 'remove_start_segments_enabled')
-    remove_start_segments_enabled = logical(cfg.remove_start_segments_enabled);
-end
+%% 3. Assign microphone humidity and resonance factors
+paas = add_microphone_rh_factors(paas, cfg);      % Microphone sensitivity to RH; applied to sample and background before subtraction.
+paas = add_resonance_response_factors(paas, cfg); % Correct shift in f0; applied after background subtraction in calculate_b_abs.
+
+%% 4. Calculate absorption
 maximum_bg_pair_gap_hours = 6;
 if isfield(cfg, 'maximum_background_pair_gap_hours')
     maximum_bg_pair_gap_hours = cfg.maximum_background_pair_gap_hours;
 end
 [b_abs,alpha,time,TimeStart,TimeEnd,time_highres,laser_wavelength] = ...
     calculate_b_abs(paas, cfg.valve_functionality, corr_method, ...
-    remove_start_segments_enabled, maximum_bg_pair_gap_hours);
+    maximum_bg_pair_gap_hours);
 
-%% 4. Correct absorption to standard temperature
+%% 5. Correct absorption to standard temperature
 [b_abs, stp_factor] = correct_to_stp(b_abs, time, paas, false);
 
-%% 5. Compute statistics
+%% 6. Compute statistics
 TT_statistics = compute_statistics(time,b_abs,laser_wavelength, time_av);
 [BG, stats] = compute_bg_statistics(paas, cfg.valve_functionality, ...
     time_av, maximum_bg_pair_gap_hours);
 
 % Channel-specific AAE validity limits: every absorption coefficient
-% entering the spectral fit must exceed twice its background RMSE. Channel
-% order is used deliberately because the green channel is recorded as both
-% 515 and 520 nm during the campaign.
+% entering the spectral fit must exceed twice its background RMSE.
 if numel(stats.X.rmse) ~= numel(laser_wavelength)
     error('Background and absorption channel counts do not match.');
 end
 aae_threshold = 2*stats.X.rmse(:)*1e6;
 
-%% 5. Plot
+%% 7. Plot
 if plot_options.instrument_diagnostics
     plot_instrument_diagnostics(paas, b_abs, alpha, time, ...
         laser_wavelength, stp_factor);
 end
 
 if plot_options.background
+    % Shared background scale for the paired six-hour supplementary figures.
+    background_axis_limit = [];
+    if time_av == 6 && ismember(string(campaign), ["Pallas", "Hyytiala_Phase2"])
+        background_axis_limit = 0.535; % outer labels at +/-0.5 Mm^-1
+    end
     plot_bg_diff_timeseries_hist(BG.BG_baseline, stats, 'X', ...
-        time_av, cfg.outputfolder_plots);
+        time_av, cfg.outputfolder_plots, background_axis_limit);
 end
 
 if plot_options.background_component_comparison
@@ -88,7 +91,7 @@ end
 % Give every open figure the same amount of space on the primary monitor.
 tile_open_figures();
 
-%% 6. Save
+%% 8. Save
 save_statistics(TT_statistics, cfg, time_av, campaign);
 
 function tile_open_figures()

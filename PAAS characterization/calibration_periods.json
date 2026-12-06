@@ -5,12 +5,12 @@
       "calibration_type": "point",
       "do_phase_correction": true,
       "phase_angle_target": 228,
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20260309_183710_515nm_10Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20260309_183710_515nm_10Hz.mat",
       "do_frequency_correction": true,
       "NO2_Cabs": [
-        5.479456E-19,
-        2.290022E-19,
-        6.415073E-21
+        5.61362340847069e-19,
+        2.244383427012415e-19,
+        6.519258123997889e-21
       ],
       "wavelength": [
         405,
@@ -46,8 +46,8 @@
       "do_phase_correction": true,
       "phase_angle_target": 220,
       "NO2_Cabs": [
-        5.479456E-19,
-        2.290022E-19
+        5.61362340847069e-19,
+        2.244383427012415e-19
       ],
       "wavelength": [
         405,
@@ -86,8 +86,8 @@
       "do_phase_correction": true,
       "phase_angle_target": 228,
       "NO2_Cabs": [
-        5.479456E-19,
-        2.290022E-19
+        5.61362340847069e-19,
+        2.244383427012415e-19
       ],
       "wavelength": [
         405,
@@ -140,8 +140,8 @@
       "filename": "paas_005_calib_260522.csv",
       "calibration_type": "ramped",
       "NO2_Cabs": [
-        5.479456E-19,
-        2.290022E-19
+        5.61362340847069e-19,
+        2.244383427012415e-19
       ],
       "wavelength": [
         405,
@@ -157,7 +157,7 @@
         1.2,
         1.5
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20260522_105416_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20260522_105416_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         "2026-05-22 12:40:21",
@@ -194,8 +194,8 @@
       "filename": "paas_005_calib_260522_660nm.csv",
       "calibration_type": "point",
       "NO2_Cabs": [
-        5.479456E-19,
-        6.415073E-21
+        5.61362340847069e-19,
+        6.519258123997889e-21
       ],
       "wavelength": [
         405,
@@ -207,7 +207,7 @@
         1.5,
         1.5
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20260522_105416_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20260522_105416_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -238,8 +238,8 @@
         515
       ],
       "NO2_Cabs": [
-        5.479456E-19,
-        2.290022E-19
+        5.61362340847069e-19,
+        2.244383427012415e-19
       ],
       "bottle_conc": 540,
       "total_flow": 1.5,
@@ -253,7 +253,7 @@
       ],
       "do_phase_correction": true,
       "phase_angle_target": 263,
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20260708_095822_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20260708_095822_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -298,8 +298,8 @@
       "do_phase_correction": true,
       "phase_angle_target": 263,
       "NO2_Cabs": [
-        5.479456E-19,
-        2.290022E-19
+        5.61362340847069e-19,
+        2.244383427012415e-19
       ],
       "wavelength": [
         405,
@@ -315,7 +315,7 @@
         1.2,
         1.5
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20260909_104558_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20260909_104558_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -356,81 +356,135 @@
     },
     "x2026_09_17": {
       "filename": "paas_005_calib_260917.csv",
+      "calibration_type": "ramped",
+      "do_phase_correction": true,
+      "phase_angle_target": 263,
+      "NO2_Cabs": [
+        5.61362340847069e-19,
+        2.244383427012415e-19
+      ],
+      "wavelength": [
+        405,
+        515
+      ],
+      "bottle_conc": 540,
+      "total_flow": 1.05,
+      "flow_percent_reference": 1.5,
+      "NO2_flow": [
+        1.05,
+        0.21,
+        0.42,
+        0.63,
+        0.84,
+        1.05
+      ],
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20260917_103759_515nm_05Hz.mat",
+      "do_frequency_correction": true,
       "background": [
-        "2026-09-17 11:59:21",
-        "2026-09-17 11:59:21"
+        [
+          "2026-09-17 12:02:00",
+          "2026-09-17 12:11:00"
+        ]
       ],
       "NO2_periods": [
         [
-          "2026-09-17 11:59:21",
-          "2026-09-17 11:59:21"
+          "2026-09-17 12:15:00",
+          "2026-09-17 12:23:00"
         ],
         [
-          "2026-09-17 11:59:21",
-          "2026-09-17 11:59:21"
+          "2026-09-17 12:27:00",
+          "2026-09-17 12:33:00"
         ],
         [
-          "2026-09-17 11:59:21",
-          "2026-09-17 11:59:21"
+          "2026-09-17 12:37:00",
+          "2026-09-17 12:43:00"
         ],
         [
-          "2026-09-17 11:59:21",
-          "2026-09-17 11:59:21"
+          "2026-09-17 12:47:00",
+          "2026-09-17 12:53:00"
         ],
         [
-          "2026-09-17 11:59:21",
-          "2026-09-17 11:59:21"
+          "2026-09-17 12:57:00",
+          "2026-09-17 13:03:00"
         ],
         [
-          "2026-09-17 11:59:21",
-          "2026-09-17 11:59:21"
+          "2026-09-17 13:07:00",
+          "2026-09-17 13:13:00"
         ]
-      ]
+      ],
+      "analysis_note": "Tentative: 1.05 L/min total, 540 ppb bottle, flow sequence copied from 23 September; stable step intervals inferred from measured signal at user request. Initial background only."
     },
     "x2026_09_17_low_flow": {
       "filename": "paas_005_calib_260917_low_flow.csv",
+      "calibration_type": "ramped",
+      "do_phase_correction": true,
+      "phase_angle_target": 263,
+      "NO2_Cabs": [
+        5.61362340847069e-19,
+        2.244383427012415e-19
+      ],
+      "wavelength": [
+        405,
+        515
+      ],
+      "bottle_conc": 540,
+      "total_flow": 1.05,
+      "flow_percent_reference": 1.5,
+      "NO2_flow": [
+        1.05,
+        0.21,
+        0.42,
+        0.63,
+        0.84,
+        1.05
+      ],
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20260917_103759_515nm_05Hz.mat",
+      "do_frequency_correction": true,
       "background": [
-        "2026-09-17 13:30:03",
-        "2026-09-17 13:30:03"
+        [
+          "2026-09-17 13:33:00",
+          "2026-09-17 13:48:00"
+        ]
       ],
       "NO2_periods": [
         [
-          "2026-09-17 13:30:03",
-          "2026-09-17 13:30:03"
+          "2026-09-17 13:53:00",
+          "2026-09-17 13:58:30"
         ],
         [
-          "2026-09-17 13:30:03",
-          "2026-09-17 13:30:03"
+          "2026-09-17 14:02:00",
+          "2026-09-17 14:07:30"
         ],
         [
-          "2026-09-17 13:30:03",
-          "2026-09-17 13:30:03"
+          "2026-09-17 14:12:00",
+          "2026-09-17 14:17:30"
         ],
         [
-          "2026-09-17 13:30:03",
-          "2026-09-17 13:30:03"
+          "2026-09-17 14:22:00",
+          "2026-09-17 14:27:30"
         ],
         [
-          "2026-09-17 13:30:03",
-          "2026-09-17 13:30:03"
+          "2026-09-17 14:32:00",
+          "2026-09-17 14:37:30"
         ],
         [
-          "2026-09-17 13:30:03",
-          "2026-09-17 13:30:03"
+          "2026-09-17 14:42:00",
+          "2026-09-17 14:47:20"
         ]
-      ]
+      ],
+      "analysis_note": "Tentative: 1.05 L/min total, 540 ppb bottle, flow sequence copied from 23 September; stable step intervals inferred from measured signal at user request. Initial background only."
     },
     "x2026_09_17_660nm": {
       "filename": "paas_005_calib_260917_660nm.csv",
       "calibration_type": "point",
       "do_phase_correction": true,
       "phase_angle_target": 263,
-      "NO2_Cabs": 6.415073E-21,
+      "NO2_Cabs": 6.519258123997889e-21,
       "wavelength": 660,
       "bottle_conc": 540,
       "total_flow": 1.05,
       "NO2_flow": 1.05,
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20260917_103759_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20260917_103759_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -451,8 +505,8 @@
       "do_phase_correction": true,
       "phase_angle_target": 263,
       "NO2_Cabs": [
-        5.479456E-19,
-        2.290022E-19
+        5.61362340847069e-19,
+        2.244383427012415e-19
       ],
       "wavelength": [
         405,
@@ -469,7 +523,7 @@
         0.84,
         1.05
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20260923_105949_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20260923_105949_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -513,7 +567,7 @@
       "calibration_type": "ramped",
       "do_phase_correction": true,
       "phase_angle_target": 263,
-      "NO2_Cabs": 6.415073E-21,
+      "NO2_Cabs": 6.519258123997889e-21,
       "wavelength": 660,
       "bottle_conc": 540,
       "total_flow": 1.05,
@@ -522,7 +576,7 @@
         1.05,
         0.84
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20260923_105949_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20260923_105949_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -547,8 +601,8 @@
       "do_phase_correction": true,
       "phase_angle_target": 263,
       "NO2_Cabs": [
-        5.479456E-19,
-        2.290022E-19
+        5.61362340847069e-19,
+        2.244383427012415e-19
       ],
       "wavelength": [
         405,
@@ -565,7 +619,7 @@
         0.84,
         1.05
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20261001_104234_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20261001_104234_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -609,7 +663,7 @@
       "calibration_type": "ramped",
       "do_phase_correction": true,
       "phase_angle_target": 263,
-      "NO2_Cabs": 6.415073E-21,
+      "NO2_Cabs": 6.519258123997889e-21,
       "wavelength": 660,
       "bottle_conc": 540,
       "total_flow": 1.05,
@@ -620,7 +674,7 @@
         0.63,
         0.42
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20261001_104234_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20261001_104234_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -657,8 +711,8 @@
       "do_phase_correction": true,
       "phase_angle_target": 263,
       "NO2_Cabs": [
-        5.479456E-19,
-        2.290022E-19
+        5.61362340847069e-19,
+        2.244383427012415e-19
       ],
       "wavelength": [
         405,
@@ -675,7 +729,7 @@
         0.84,
         1.05
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20261008_102353_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20261008_102353_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -719,7 +773,7 @@
       "calibration_type": "ramped",
       "do_phase_correction": true,
       "phase_angle_target": 263,
-      "NO2_Cabs": 6.415073E-21,
+      "NO2_Cabs": 6.519258123997889e-21,
       "wavelength": 660,
       "bottle_conc": 540,
       "total_flow": 1.05,
@@ -731,7 +785,7 @@
         0.42,
         0.21
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20261008_102353_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20261008_102353_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -772,8 +826,8 @@
       "do_phase_correction": true,
       "phase_angle_target": 263,
       "NO2_Cabs": [
-        5.479456E-19,
-        2.290022E-19
+        5.61362340847069e-19,
+        2.244383427012415e-19
       ],
       "wavelength": [
         405,
@@ -790,7 +844,7 @@
         0.84,
         1.05
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20261021_102008_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20261021_102008_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -834,7 +888,7 @@
       "calibration_type": "ramped",
       "do_phase_correction": true,
       "phase_angle_target": 263,
-      "NO2_Cabs": 6.415073E-21,
+      "NO2_Cabs": 6.519258123997889e-21,
       "wavelength": 660,
       "bottle_conc": 540,
       "total_flow": 1.05,
@@ -846,7 +900,7 @@
         0.42,
         0.21
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20261021_102008_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20261021_102008_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -883,8 +937,8 @@
       "do_phase_correction": true,
       "phase_angle_target": 263,
       "NO2_Cabs": [
-        5.479456E-19,
-        2.290022E-19
+        5.61362340847069e-19,
+        2.244383427012415e-19
       ],
       "wavelength": [
         405,
@@ -901,7 +955,7 @@
         0.84,
         1.05
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20261105_100725_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20261105_100725_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -952,7 +1006,7 @@
       "calibration_type": "ramped",
       "do_phase_correction": true,
       "phase_angle_target": 263,
-      "NO2_Cabs": 6.415073E-21,
+      "NO2_Cabs": 6.519258123997889e-21,
       "wavelength": 660,
       "bottle_conc": 540,
       "total_flow": 1.05,
@@ -965,7 +1019,7 @@
         0.84,
         1.05
       ],
-      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots/FreqScan_20261105_100725_515nm_05Hz.mat",
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20261105_100725_515nm_05Hz.mat",
       "do_frequency_correction": true,
       "background": [
         [
@@ -1001,6 +1055,126 @@
         [
           "2026-11-05 13:58:00",
           "2026-11-05 14:10:00"
+        ]
+      ]
+    },
+    "x2026_11_17": {
+      "filename": "paas_005_calib_261117.csv",
+      "calibration_type": "ramped",
+      "do_phase_correction": true,
+      "phase_angle_target": 263,
+      "NO2_Cabs": [
+        5.61362340847069e-19,
+        2.244383427012415e-19
+      ],
+      "wavelength": [
+        405,
+        515
+      ],
+      "bottle_conc": 540,
+      "total_flow": 1.05,
+      "flow_percent_reference": 1.5,
+      "NO2_flow": [
+        1.05,
+        0.21,
+        0.42,
+        0.63,
+        0.84,
+        1.05
+      ],
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20261117_100829_515nm_05Hz.mat",
+      "do_frequency_correction": true,
+      "background": [
+        [
+          "2026-11-17 10:28:00",
+          "2026-11-17 10:43:00"
+        ],
+        [
+          "2026-11-17 11:56:00",
+          "2026-11-17 12:04:30"
+        ]
+      ],
+      "NO2_periods": [
+        [
+          "2026-11-17 10:47:00",
+          "2026-11-17 10:54:30"
+        ],
+        [
+          "2026-11-17 10:58:00",
+          "2026-11-17 11:04:30"
+        ],
+        [
+          "2026-11-17 11:08:00",
+          "2026-11-17 11:20:00"
+        ],
+        [
+          "2026-11-17 11:24:00",
+          "2026-11-17 11:31:00"
+        ],
+        [
+          "2026-11-17 11:35:00",
+          "2026-11-17 11:42:00"
+        ],
+        [
+          "2026-11-17 11:46:00",
+          "2026-11-17 11:52:00"
+        ]
+      ]
+    },
+    "x2026_11_17_660nm": {
+      "filename": "paas_005_calib_261117_660nm.csv",
+      "calibration_type": "ramped",
+      "do_phase_correction": true,
+      "phase_angle_target": 263,
+      "NO2_Cabs": 6.519258123997889e-21,
+      "wavelength": 660,
+      "bottle_conc": 540,
+      "total_flow": 1.05,
+      "flow_percent_reference": 1.5,
+      "NO2_flow": [
+        1.05,
+        0.21,
+        0.42,
+        0.63,
+        0.84,
+        1.05
+      ],
+      "freq_scan": "~/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots/FreqScan_20261117_100829_515nm_05Hz.mat",
+      "do_frequency_correction": true,
+      "background": [
+        [
+          "2026-11-17 12:07:00",
+          "2026-11-17 12:20:00"
+        ],
+        [
+          "2026-11-17 14:15:00",
+          "2026-11-17 14:31:00"
+        ]
+      ],
+      "NO2_periods": [
+        [
+          "2026-11-17 12:24:00",
+          "2026-11-17 12:34:00"
+        ],
+        [
+          "2026-11-17 12:39:00",
+          "2026-11-17 12:54:00"
+        ],
+        [
+          "2026-11-17 12:59:00",
+          "2026-11-17 13:14:00"
+        ],
+        [
+          "2026-11-17 13:19:00",
+          "2026-11-17 13:34:00"
+        ],
+        [
+          "2026-11-17 13:39:00",
+          "2026-11-17 13:54:00"
+        ],
+        [
+          "2026-11-17 13:59:00",
+          "2026-11-17 14:10:00"
         ]
       ]
     }

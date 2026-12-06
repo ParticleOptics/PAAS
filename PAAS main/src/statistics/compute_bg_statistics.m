@@ -54,6 +54,11 @@ for i = 1:n_wl
 
     time = paas.TimeStamp(idx);
 
+    resonance_factor = ones(sum(idx),1);
+    if ismember('Resonance_Correction_Factor', paas.Properties.VariableNames)
+        resonance_factor = paas.Resonance_Correction_Factor(idx);
+    end
+
     R = paas.R(idx);
     X = paas.X(idx);
     P = paas.Power(idx);
@@ -61,8 +66,12 @@ for i = 1:n_wl
     C_cell = paas.Calbration_CellConstant(idx) ./ f_g;
     
     % absorption signals
-    BG_R = R ./ P ./ C_cell;
-    BG_X = X ./ P ./ C_cell;
+    mic_factor = ones(size(P));
+    if ismember('Microphone_RH_Factor', paas.Properties.VariableNames)
+        mic_factor = paas.Microphone_RH_Factor(idx);
+    end
+    BG_R = R ./ P ./ C_cell .* mic_factor;
+    BG_X = X ./ P ./ C_cell .* mic_factor;
 
     % File boundaries can produce duplicate timestamps. Consolidate those
     % first, then average every complete physical background relay block.
@@ -71,6 +80,7 @@ for i = 1:n_wl
     BG_R = accumarray(time_group, BG_R, [], mean_omitnan, NaN);
     BG_X = accumarray(time_group, BG_X, [], mean_omitnan, NaN);
     P = accumarray(time_group, P, [], mean_omitnan, NaN);
+    resonance_factor = accumarray(time_group, resonance_factor, [], mean_omitnan, NaN);
 
     % Within a background block, records for a given wavelength are about
     % 30 s apart. The intervening sample period creates a much longer gap.
@@ -86,11 +96,17 @@ for i = 1:n_wl
     BG_R = accumarray(block_id,BG_R,[n_blocks 1],mean_omitnan,NaN);
     BG_X = accumarray(block_id,BG_X,[n_blocks 1],mean_omitnan,NaN);
     P = accumarray(block_id,P,[n_blocks 1],mean_omitnan,NaN);
+    resonance_factor = accumarray(block_id,resonance_factor,[n_blocks 1],mean_omitnan,NaN);
 
     % Keep one row per block. A difference is assigned to the earlier block;
     % the final block has no following neighbour and therefore gets NaN.
     diff_BG_R = [diff(BG_R); NaN];
     diff_BG_X = [diff(BG_X); NaN];
+    % Scale the differences after subtraction, consistently with the net
+    % sample signal. The baseline fields retain their uncorrected values.
+    pair_factor = [(resonance_factor(1:end-1)+resonance_factor(2:end))/2; NaN];
+    diff_BG_R = diff_BG_R .* pair_factor;
+    diff_BG_X = diff_BG_X .* pair_factor;
 
     % Differences describe stability only when the two background records
     % belong to the same continuous operating period. Never bridge logger

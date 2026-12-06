@@ -1,25 +1,39 @@
 %% Photoacoustic Frequency Scan Plot
 % Input     csv-file with PAAS scans
 % Generates plot per scan that is saved in "outputfolder"
-% Performs Lorenzian fir to data and saves f0 and Q
+% Fits an ordinary Lorentzian to R^2 and saves f0 and Q=f0/FWHM.
+% Displays measured R and the square root of the fitted R^2 curve.
+% Optionally review and add each fitted scan to resonance_anchors.csv.
+
+script_root=fileparts(mfilename('fullpath'));
+addpath(fullfile(script_root,'..','PAAS main','src','physics'));
 
 homeDir = char(java.lang.System.getProperty('user.home'));
-datafolder   = fullfile(homeDir,'/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/data/');
-outputfolder = fullfile(homeDir,'/Documents/Instruments/PAAS/PAAS-4L-005/Characterisation/Frequency scans/plots');
+datafolder   = fullfile(homeDir,'/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/data/');
+outputfolder = fullfile(homeDir,'/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots');
 
-filename = 'paas_005_scan_261105.csv';
+filename = 'paas_005_scan_261203.csv';
 
-split_and_plot_frequency_scans(datafolder, filename, outputfolder)
+% Interactive anchor review is for PAAS-4L-02-005 only.
+% Set false for plot-only or unattended batch runs.
+review_anchors = false;
+anchor_file = fullfile(outputfolder,'resonance_anchors.csv');
+
+split_and_plot_frequency_scans(datafolder, filename, outputfolder, review_anchors, anchor_file)
 
 
 %% helper function
-function split_and_plot_frequency_scans(datafolder, dataname, outputfolder)
+function split_and_plot_frequency_scans(datafolder, dataname, outputfolder, review_anchors, anchor_file)
 
 %% ------------------------------------------------
 % Load data
 %% ------------------------------------------------
 filepath = fullfile(datafolder,dataname);
 paas_scan = readtimetable(filepath);
+if review_anchors && ~startsWith(dataname,'paas_005_scan_')
+    error('Anchor review is currently enabled only for PAAS-4L-02-005 scans.');
+end
+if ~isfolder(outputfolder),mkdir(outputfolder);end
 
 %% Extract variables
 frequency_scan = paas_scan.Laser_Frequency;
@@ -31,17 +45,6 @@ time           = paas_scan.TimeStamp;
 temp           = paas_scan.Temperature;
 
 alpha_scan_corr = alpha_scan - lockin_phase;
-
-%% ------------------------------------------------
-% Lorenzian function
-%% ------------------------------------------------
-lorentz = @(b,f) b(1) + ...
-                 b(2) * ( (b(3)/(2*b(4)))^2 ) ./ ...
-                 ( (f-b(3)).^2 + (b(3)/(2*b(4)))^2 );
-
-% parameters: [offset amplitude f0 width]
-b0 = [0.05 0.5 3200 20];
-
 
 %% ------------------------------------------------
 % Detect scan boundaries
@@ -131,14 +134,14 @@ for s = 1:n_scans
     set(gca,'FontSize',14,'LineWidth',2)
 
     %% Fit
-    b = nlinfit(freq, R, lorentz, b0);
-    offset = b(1);
-    amp    = b(2);
-    f0     = b(3);
-    Q      = abs(b(4));
-
-    f_fit = linspace(min(freq), max(freq), 2000);
-    R_fit = lorentz(b, f_fit);
+    fit_input=struct('frequency',freq,'R',R,'mean_temperature',temp_mean);
+    fit_result=fit_resonance_r2(fit_input);
+    f0=fit_result.f0;
+    Q=fit_result.Q;
+    amp=fit_result.amplitude; % Peak R^2 in V^2.
+    f_fit=linspace(min(freq),max(freq),2000);
+    R2_fit=amp./(1+(2*Q*(f_fit-f0)/f0).^2);
+    R_fit=sqrt(R2_fit); % Plot amplitude in V, not squared amplitude.
 
     % fitted curve
     yyaxis right
@@ -150,7 +153,7 @@ for s = 1:n_scans
 
     legend([p1 p2],...
         {sprintf('Measurement (LockIn phase %.0f)',lockin_phase(1)),...
-         sprintf('Lorentz fit  f_0 = %.0f Hz,  FWHM = %.0f Hz,  Q = %.0f',f0,width,Q)},...
+         sprintf('Fit to R^2: f_0 = %.2f Hz, FWHM_{R^2} = %.2f Hz, Q = %.2f',f0,width,Q)},...
         'Location','northoutside','FontSize',14)
 
     %% ------------------------------------------------
@@ -172,9 +175,6 @@ for s = 1:n_scans
 
     %% Export plot
     exportgraphics(fig,outpath_plot,'Resolution',300)
-    if ~keep_figures_open
-        close(fig)
-    end
 
     %% Save scan and fit parameters
     scan_data = struct();
@@ -182,8 +182,13 @@ for s = 1:n_scans
     scan_data.R = R;
     scan_data.alpha = alpha;
     scan_data.R_fit = R_fit;
+    scan_data.R2_fit = R2_fit;
     scan_data.f_fit = f_fit;
-    scan_data.fit_parameters.offset = offset;
+    scan_data.fit_parameters.offset = 0;
+    scan_data.fit_parameters.model = 'ordinary_lorentzian_R2';
+    scan_data.fit_parameters.fit_quantity = 'R_squared';
+    scan_data.fit_parameters.amplitude_units = 'V^2';
+    scan_data.fit_parameters.r_squared = fit_result.r2;
     scan_data.fit_parameters.amplitude = amp;
     scan_data.fit_parameters.f0 = f0;
     scan_data.fit_parameters.width = width;
@@ -193,8 +198,63 @@ for s = 1:n_scans
 
     save(outpath_data,'-struct','scan_data')
 
-end
+    if review_anchors
+        review_anchor(fig,anchor_file,dataname,s,t0,wl,fit_result);
+    end
+    if ~keep_figures_open && isgraphics(fig)
+        close(fig)
+    end
 
 end
 
+end
 
+
+
+function review_anchor(fig,file,source,scan_id,t0,wl,p)
+% Review every scan explicitly: no gas assignment or fit acceptance is inferred.
+figure(fig);drawnow;
+message=sprintf(['Scan %d, %d nm, %s\nf0 = %.2f Hz, Q = %.2f, fit R-squared = %.4f\n' ...
+    'Inspect the plotted fit. Add this scan as a resonance reference?'], ...
+    scan_id,wl,datestr(t0,'yyyy-mm-dd HH:MM:SS'),p.f0,p.Q,p.r2);
+if p.f0-p.f0/(2*p.Q)<min(p.frequency) || p.f0+p.f0/(2*p.Q)>max(p.frequency)
+    message=sprintf('%s\nCAUTION: the scan does not cover both half-maximum crossings.',message);
+end
+choice=questdlg(message,'Review resonance anchor','Add anchor','Skip','Skip');
+if ~strcmp(choice,'Add anchor'),return;end
+choice=questdlg('Which carrier gas was used for this scan?', ...
+    'Scan carrier gas','Air / All-in-Gas','NO2 in N2','Mixture','Air / All-in-Gas');
+if isempty(choice),return;end
+switch choice
+    case 'Air / All-in-Gas'
+        fraction=0;
+    case 'NO2 in N2'
+        fraction=1;
+    otherwise
+        answer=inputdlg({'NO2-in-N2 bottle fraction (0 to 1); remainder synthetic air:'}, ...
+            'Carrier-gas mixture',[1 65],{''});
+        if isempty(answer),return;end
+        fraction=str2double(answer{1});
+        if ~isscalar(fraction) || ~isfinite(fraction) || fraction<0 || fraction>1
+            errordlg('Enter a fraction between 0 and 1. Anchor not saved.','Invalid mixture');return
+        end
+end
+stamp=string(datestr(t0,'yyyy-mm-dd HH:MM:SS'));
+row=table(stamp,string(source),scan_id,wl,fraction,p.temperature_c,p.f0,p.Q, ...
+    'VariableNames',{'scan_time','source_file','scan_id','wavelength_nm', ...
+    'carrier_n2_fraction','temperature_c','f0_hz','Q'});
+try
+    status=update_resonance_anchor(file,row,false);
+    if strcmp(status,'exists')
+        choice=questdlg('This source scan is already an anchor. Replace its saved fit and gas assignment?', ...
+            'Existing anchor','Replace','Keep existing','Keep existing');
+        if ~strcmp(choice,'Replace'),return;end
+        status=update_resonance_anchor(file,row,true);
+    end
+    fprintf('Anchor %s: %s, scan %d (%d nm). File: %s\n',status,source,scan_id,wl,file);
+    fprintf('Rerun the ambient analysis to apply the updated reference table.\n');
+catch err
+    errordlg(err.message,'Anchor not saved');
+    warning('PAAS:AnchorNotSaved','%s',err.message);
+end
+end
