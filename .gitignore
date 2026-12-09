@@ -11,3 +11,6 @@ PAAS characterization/Theorethical_*
 
 # Jupyter notebook recovery copies
 .ipynb_checkpoints/
+
+# Python bytecode caches
+__pycache__/
