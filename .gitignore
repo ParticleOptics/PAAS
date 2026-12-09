@@ -8,3 +8,6 @@ PAAS main/config/local_config.json
 PAAS characterization/Plot_AllinGas_Frequency_Trend.m
 PAAS characterization/Theoretical_*
 PAAS characterization/Theorethical_*
+
+# Jupyter notebook recovery copies
+.ipynb_checkpoints/
