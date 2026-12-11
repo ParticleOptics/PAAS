@@ -341,8 +341,10 @@ nonnegative values are validated. Entries without this field retain the
 legacy calculation `bottle_conc * NO2_flow / total_flow`, where total flow
 can be scalar or per-step. Background intervals remain defined separately.
 
-Flow and bottle settings can be retained as provenance. Carrier-gas
-composition and actual cell flow remain separate physical inputs: neither
+The maintained entries omit `bottle_conc`, `total_flow`, `NO2_flow` and
+`flow_percent_reference`; define new calibrations with the concentration
+array above. The flow-based fallback only supports older configurations.
+Carrier-gas composition and actual cell flow remain separate physical inputs: neither
 can be inferred from NO₂ concentration alone. The concentration array does
 not enable synthetic-air mixture corrections in the routine's N₂-only
 resonance calculation. Plot labels and the photolysis postprocessing use

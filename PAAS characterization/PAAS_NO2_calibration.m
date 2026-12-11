@@ -10,9 +10,6 @@
 %   - wavelength           : laser wavelengths used in this dataset
 %   - NO2_Cabs             : NO2 absorption cross sections for configured wavelengths
 %   - NO2_conc_per_step_ppb : supplied NO2 ppb per measurement interval (preferred)
-%   - bottle_conc          : source ppb; legacy concentration fallback / provenance
-%   - total_flow           : optional legacy total flow, scalar or per-step
-%   - NO2_flow             : NO2 flow sequence for each measurement point
 %   - freq_scan            : frequency scan file used for resonance correction
 %   - background           : background time periods
 %   - NO2_periods          : measurement time periods
