@@ -9,8 +9,9 @@
 %   - phase_angle_target   : target phase angle for phase rotation
 %   - wavelength           : laser wavelengths used in this dataset
 %   - NO2_Cabs             : NO2 absorption cross sections for configured wavelengths
-%   - bottle_conc          : NO2 source concentration in ppb
-%   - total_flow           : total flow rate in standard units
+%   - NO2_conc_per_step_ppb : supplied NO2 ppb per measurement interval (preferred)
+%   - bottle_conc          : source ppb; legacy concentration fallback / provenance
+%   - total_flow           : optional legacy total flow, scalar or per-step
 %   - NO2_flow             : NO2 flow sequence for each measurement point
 %   - freq_scan            : frequency scan file used for resonance correction
 %   - background           : background time periods
@@ -36,7 +37,7 @@ else
     dataset_date = "2026_11_17_660nm";
 end
 
-select_periods_interactively = false; % you can select periods, but adding them to json is broken
+select_periods_interactively = false; % Select intervals and preserve existing calibration settings.
 
 % Quantum yield:
 %   0.3 (Troe et al. 2000)
@@ -176,9 +177,14 @@ if select_periods_interactively
     end
 
     % Save to JSON
-    new_entry.filename = cfg.filename;
+    new_entry = cfg; % Preserve scientific settings when updating intervals.
     new_entry.background = period_bg;
     new_entry.NO2_periods = period_meas;
+    resolve_no2_concentrations(new_entry,n_meas); % Reject stale concentration counts.
+    if any(datetime(period_bg(:,2))<=datetime(period_bg(:,1))) || ...
+            any(datetime(period_meas(:,2))<=datetime(period_meas(:,1)))
+        error('PAAS:InvalidCalibrationPeriods','Each selected interval must have a positive duration.');
+    end
 
     if isfile(period_file)
 
@@ -197,6 +203,11 @@ if select_periods_interactively
     fprintf(fid,'%s',jsonencode(db,'PrettyPrint',true));
     fclose(fid);
 
+    cfg = new_entry;
+    cfg.background = cellstr(period_bg);
+    cfg.background = mat2cell(cfg.background,ones(n_bg,1),2);
+    cfg.NO2_periods = cellstr(period_meas);
+    cfg.NO2_periods = mat2cell(cfg.NO2_periods,ones(n_meas,1),2);
     disp("Periods saved to JSON")
 
 end
@@ -236,6 +247,9 @@ for i = 1:n
     NO2_periods(i,2) = datetime(pair{2}, 'InputFormat','yyyy-MM-dd HH:mm:ss');
 
 end
+
+% Resolve once for both diagnostics and absorption calculations.
+[NO2_ppb, concentration_source] = resolve_no2_concentrations(cfg,size(NO2_periods,1));
 
 %% Split lasers automatically
 unique_wl = unique(paas.Laser_WaveLength);
@@ -297,20 +311,14 @@ for i = 1:n_laser
             'HandleVisibility',bg_visibility);
     end
 
-    % Shade NO2 intervals and identify the configured NO2-flow fraction.
+    % Label supplied concentrations; optional flow metadata is not the analysis input.
     period_colors = lines(max(1,size(NO2_periods,1)));
     for j = 1:size(NO2_periods,1)
-        if isfield(cfg,'flow_percent_reference')
-            flow_percent_reference = cfg.flow_percent_reference;
-        else
-            flow_percent_reference = cfg.total_flow;
-        end
-        NO2_percent = 100 * cfg.NO2_flow(j) / flow_percent_reference;
         xregion(NO2_periods(j,1),NO2_periods(j,2), ...
             'FaceColor',period_colors(j,:), ...
             'FaceAlpha',0.14, ...
             'EdgeColor','none', ...
-            'DisplayName',sprintf('%.0f%% NO_2 flow',NO2_percent));
+            'DisplayName',sprintf('%.6g ppb NO_2',NO2_ppb(j)));
     end
 
     grid on
@@ -436,14 +444,10 @@ end
 %% Gas properties and quantum yield
 NO2_Cabs      = cfg.NO2_Cabs;
 wavelength    = cfg.wavelength;
-bottle_conc   = cfg.bottle_conc;
-total_flow    = cfg.total_flow;
-flow_NO2      = cfg.NO2_flow;
 
 T = 273.15+mean(paas.Temperature)+5;     % temperature in K (assuming 5°C higher temperature in the cell)
 %T = 273.15 + 20;
 p = 1013.25;                             % pressure in mbar
-NO2_ppb = flow_NO2./total_flow .* bottle_conc;
 
 
 %% Optional frequency correction
@@ -616,7 +620,8 @@ exportgraphics(gcf,...
 % Save plot data
 save(fullfile(savefolder,...
     sprintf('Calibration_%s.mat',dataset_date)), ...
-    'calibration_data','resonance_correction_metadata','microphone_rh_correction_metadata')
+    'calibration_data','resonance_correction_metadata','microphone_rh_correction_metadata', ...
+    'NO2_ppb','concentration_source')
 end
 
 

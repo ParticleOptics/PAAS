@@ -324,6 +324,30 @@ The N₂/synthetic-air mixture experiments require their separate composition
 assignments. A calibration configured without frequency correction remains
 uncorrected.
 
+## NO₂ concentration settings for calibration
+
+In `PAAS characterization/calibration_periods.json`, the preferred input is
+`NO2_conc_per_step_ppb`, with one supplied NO₂ mole fraction in ppb for each
+`NO2_periods` interval, in the same order. For example:
+
+```json
+"NO2_conc_per_step_ppb": [540, 108, 216, 324, 432, 540]
+```
+
+These concentrations precede photolysis and include any applicable MFC gas
+conversion. The routine does not add another MFC correction. Explicit values
+take precedence over optional flow metadata; their count and finite,
+nonnegative values are validated. Entries without this field retain the
+legacy calculation `bottle_conc * NO2_flow / total_flow`, where total flow
+can be scalar or per-step. Background intervals remain defined separately.
+
+Flow and bottle settings can be retained as provenance. Carrier-gas
+composition and actual cell flow remain separate physical inputs: neither
+can be inferred from NO₂ concentration alone. The concentration array does
+not enable synthetic-air mixture corrections in the routine's N₂-only
+resonance calculation. Plot labels and the photolysis postprocessing use
+the same resolved concentrations.
+
 ## Conversion to standard temperature
 
 [correct_to_stp.m](PAAS%20main/src/physics/correct_to_stp.m) expresses absorption at

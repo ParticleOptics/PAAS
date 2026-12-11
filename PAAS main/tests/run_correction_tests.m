@@ -6,5 +6,6 @@ test_resonance_corrections;
 test_microphone_rh;
 test_update_resonance_anchor;
 test_scan_anchored_resonance;
-fprintf('All five correction test groups passed.\n');
+test_no2_concentrations;
+fprintf('All six correction and calibration test groups passed.\n');
 end
