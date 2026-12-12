@@ -32,6 +32,36 @@ location. The principal output is `TT_statistics`, saved as
 directory. Changing a setting does not regenerate an existing result; the
 analysis must be rerun.
 
+## Local folders for calibration and frequency scans
+
+Each user creates their own `PAAS main/config/local_config.json` from
+`local_config.example.json`. For each instrument, set these fields alongside
+its campaign settings:
+
+```json
+"PAAS-4L-02-004": {
+  "no2_calibration_data_folder": "/path/to/calibration/data",
+  "no2_calibration_results_folder": "/path/to/calibration/results",
+  "frequency_scan_data_folder": "/path/to/scans/data",
+  "frequency_scan_results_folder": "/path/to/scans/results"
+}
+```
+
+`PAAS_NO2_calibration.m` selects these folders using the dataset's
+`instrument_id`. `PAAS_Scan_Plot.m` uses its selected `instrument_id`.
+The calibration JSON stores input filenames and scan MAT filenames, not
+personal directory paths. Absolute paths, `~/` paths, and paths relative to
+`local_config.json` are supported for these four fields. Missing settings
+produce an error identifying the field to fill in. Output folders are
+created when the script runs; input data must already exist.
+
+For the 10 December instrument-004 calibration, run
+`PAAS characterization/run_calibration_004.m`. Its intervals and phase
+targets are in `calibration_periods.json`. Adding folders for an instrument
+does not enable corrections: microphone RH and scan-anchored resonance
+corrections remain restricted to instrument 005. The personal local config
+is ignored by Git; share the example config and scientific settings.
+
 ## Recorded data and time alignment
 
 [load_raw_data.m](PAAS%20main/src/io/load_raw_data.m) imports the CSV files in the selected

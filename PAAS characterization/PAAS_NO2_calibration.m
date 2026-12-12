@@ -1,40 +1,37 @@
+
 %% PAAS NO2 CALIBRATION ANALYSIS
 % This script loads NO2 calibration measurement data and applies the
 % configured analysis workflow.
 %
 % The following parameters are loaded from the dataset entry in
 % calibration_periods.json:
+%   - instrument_id        : instrument identifier (legacy default: PAAS-4L-02-005)
 %   - filename             : calibration data file name
 %   - do_phase_correction  : whether to apply phase correction
 %   - phase_angle_target   : target phase angle for phase rotation
 %   - wavelength           : laser wavelengths used in this dataset
 %   - NO2_Cabs             : NO2 absorption cross sections for configured wavelengths
 %   - NO2_conc_per_step_ppb : supplied NO2 ppb per measurement interval (preferred)
-%   - freq_scan            : frequency scan file used for resonance correction
+%   - freq_scan            : scan MAT filename within the locally configured scan folder
 %   - background           : background time periods
 %   - NO2_periods          : measurement time periods
 %
-% Configuration values that are not present in JSON fall back to hard-coded
-% defaults here in the script.
+% Input/output folders come from PAAS main/config/local_config.json.
+% Legacy scientific defaults are retained for existing dataset entries.
 
 if exist('calibration_dataset_date', 'var')
-    clearvars -except calibration_dataset_date calibration_batch_dates calibration_batch_index
+    clearvars -except calibration_dataset_date calibration_batch_dates calibration_batch_index calibration_settings_file calibration_output_folder calibration_select_periods_interactively calibration_copy_to_clipboard
 else
     clearvars
 end
 close all; clc;
 
 %% CONFIGURATION
-homeDir = char(java.lang.System.getProperty('user.home'));
-folder       = fullfile(homeDir,'Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/NO2 calibration/data/');
-savefolder   = fullfile(homeDir,'Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/NO2 calibration/plots/');
 if exist('calibration_dataset_date', 'var')
     dataset_date = string(calibration_dataset_date);
 else
-    dataset_date = "2026_11_17_660nm";
+    dataset_date = "2026_12_10_004";
 end
-
-select_periods_interactively = false; % Select intervals and preserve existing calibration settings.
 
 % Quantum yield:
 %   0.3 (Troe et al. 2000)
@@ -47,18 +44,39 @@ yield = 0;
 scriptFolder = fileparts(mfilename('fullpath'));
 cd(scriptFolder);
 addpath(genpath(fullfile(fileparts(scriptFolder),'PAAS main')));
-calibration_instrument = 'PAAS_4L_02_005'; % This routine reads this instrument's data.
 
-period_file  = 'calibration_periods.json';
+period_file = fullfile(scriptFolder,'calibration_periods.json');
+if exist('calibration_settings_file','var'), period_file=char(calibration_settings_file); end
 db = jsondecode(fileread(period_file));
 dataset_key = matlab.lang.makeValidName(dataset_date);
 cfg = db.datasets.(dataset_key);
 
-% Expand ~ in freq_scan path if present
-if isfield(cfg,'freq_scan') && startsWith(cfg.freq_scan,'~')
-    homeDir = char(java.lang.System.getProperty('user.home'));
-    cfg.freq_scan = fullfile(homeDir,cfg.freq_scan(3:end));
+% Legacy entries belong to 005; new entries explicitly identify their instrument.
+instrument_id = 'PAAS-4L-02-005';
+if isfield(cfg,'instrument_id'), instrument_id=strrep(char(cfg.instrument_id),'_','-'); end
+if isempty(regexp(instrument_id,'^PAAS-[0-9]+L-[0-9]+-[0-9]+$','once'))
+    error('PAAS:InvalidInstrument','Invalid calibration instrument_id.');
 end
+calibration_instrument=matlab.lang.makeValidName(instrument_id);
+local_paths=get_local_instrument_paths(instrument_id, ...
+    {'no2_calibration_data_folder','no2_calibration_results_folder'});
+folder=local_paths.no2_calibration_data_folder;
+savefolder=local_paths.no2_calibration_results_folder;
+if exist('calibration_output_folder','var'), savefolder=char(calibration_output_folder); end
+if ~isfolder(savefolder), mkdir(savefolder); end
+if ~isfile(fullfile(folder,cfg.filename))
+    error('PAAS:MissingCalibrationFile','Missing calibration file: %s',fullfile(folder,cfg.filename));
+end
+% An entry without intervals opens the picker; existing entries run as before.
+select_periods_interactively = ...
+    ~isfield(cfg,'background') || isempty(cfg.background) || ...
+    ~isfield(cfg,'NO2_periods') || isempty(cfg.NO2_periods);
+if exist('calibration_select_periods_interactively','var')
+    select_periods_interactively=logical(calibration_select_periods_interactively);
+end
+copy_results_to_clipboard=true;
+if isfield(cfg,'copy_results_to_clipboard'), copy_results_to_clipboard=logical(cfg.copy_results_to_clipboard); end
+if exist('calibration_copy_to_clipboard','var'), copy_results_to_clipboard=logical(calibration_copy_to_clipboard); end
 
 % Load optional config from JSON entry
 if isfield(cfg,'do_phase_correction')
@@ -89,7 +107,10 @@ science_config=jsondecode(fileread(fullfile(fileparts(scriptFolder), ...
 mic_cfg=science_config.(calibration_instrument).instrument_defaults;
 mic_cfg.instrument_id=calibration_instrument;
 paas=add_microphone_rh_factors(paas,mic_cfg);
-microphone_rh_correction_metadata=mic_cfg.microphone_rh_correction;
+microphone_rh_correction_metadata=struct('enabled',false,'mode','disabled','instrument_id',instrument_id);
+if isfield(mic_cfg,'microphone_rh_correction')
+    microphone_rh_correction_metadata=mic_cfg.microphone_rh_correction;
+end
 
 
 %% Remove points after laser switching
@@ -101,26 +122,40 @@ paas(idx_remove,:) = [];
 
 %% Optional phase correction
 if do_phase_correction
-
-    dphi = deg2rad(phase_angle_target - LockIn_phase_set);
-
+    % A scalar preserves the historical common-target convention. A vector
+    % supplies one target per cfg.wavelength, as used for instrument 004.
+    if isscalar(phase_angle_target)
+        dphi = deg2rad(phase_angle_target - LockIn_phase_set);
+    else
+        validateattributes(phase_angle_target,{'numeric'},{'vector','real','finite','numel',numel(cfg.wavelength)});
+        [known,channel]=ismember(paas.Laser_WaveLength,cfg.wavelength);
+        if ~all(known)
+            error('PAAS:MissingPhaseTarget','Every measured wavelength needs a configured phase target.');
+        end
+        targets=phase_angle_target(:);
+        dphi=deg2rad(targets(channel)-paas.Lockin_Phasing);
+    end
     X_new = paas.X.*cos(dphi) - paas.Y.*sin(dphi);
     Y_new = paas.X.*sin(dphi) + paas.Y.*cos(dphi);
-
     paas.X = X_new;
     paas.Y = Y_new;
-
 end
 
 %% Interactive period picker (optional)
 if select_periods_interactively
 
     figure
-    plot(paas.TimeStamp, paas.R, '.-')
+    hold on
+    for picker_wl=unique(paas.Laser_WaveLength)'
+        selected=paas.Laser_WaveLength==picker_wl;
+        plot(datenum(paas.TimeStamp(selected)),paas.R(selected)./paas.Power(selected),'.-', ...
+            'DisplayName',sprintf('%d nm',picker_wl));
+    end
+    legend('Location','best');ylabel('R / power [V W^{-1}]')
     
     ax = gca;
-    ax.XLim = [min(paas.TimeStamp) max(paas.TimeStamp)];
-    ax.XAxis.TickLabelFormat = 'yyyy-MM-dd HH:mm:ss';
+    ax.XLim = datenum([min(paas.TimeStamp) max(paas.TimeStamp)]);
+    datetick('x','HH:MM','keeplimits');
     grid on
     title('Click start/end pairs')
 
@@ -131,7 +166,13 @@ if select_periods_interactively
     data_tz = char(paas.TimeStamp.TimeZone);
 
     n_bg   = input('Number of background periods: ');
-    n_meas = input('Number of measurement periods: ');
+    if isfield(cfg,'NO2_conc_per_step_ppb')
+        n_meas=numel(cfg.NO2_conc_per_step_ppb);
+    else
+        n_meas=input('Number of measurement periods: ');
+    end
+    validateattributes(n_bg,{'numeric'},{'scalar','integer','positive'});
+    picker_ppb=resolve_no2_concentrations(cfg,n_meas);
 
     period_bg  = strings(n_bg,2);
     period_meas = strings(n_meas,2);
@@ -141,7 +182,7 @@ if select_periods_interactively
     ax = gca;  % get axis once
     data_dnum = datenum(paas.TimeStamp);
     for i = 1:n_bg
-    
+        title(sprintf('Background %d/%d: click start, then end',i,n_bg));drawnow
         [x,~] = ginput(2);
     
         % Use the closest actual timestamp in the dataset rather than raw
@@ -160,7 +201,7 @@ if select_periods_interactively
     disp('Select MEASUREMENT periods')
 
     for i = 1:n_meas
-
+        title(sprintf('Step %d/%d (%.3f ppb): click start, then end',i,n_meas,picker_ppb(i)));drawnow
         [x,~] = ginput(2);
     
         [~, idx1] = min(abs(data_dnum - x(1)));
@@ -177,6 +218,7 @@ if select_periods_interactively
     new_entry = cfg; % Preserve scientific settings when updating intervals.
     new_entry.background = period_bg;
     new_entry.NO2_periods = period_meas;
+    new_entry.configuration_status = 'ready';
     resolve_no2_concentrations(new_entry,n_meas); % Reject stale concentration counts.
     if any(datetime(period_bg(:,2))<=datetime(period_bg(:,1))) || ...
             any(datetime(period_meas(:,2))<=datetime(period_meas(:,1)))
@@ -201,15 +243,17 @@ if select_periods_interactively
     fclose(fid);
 
     cfg = new_entry;
-    cfg.background = cellstr(period_bg);
-    cfg.background = mat2cell(cfg.background,ones(n_bg,1),2);
-    cfg.NO2_periods = cellstr(period_meas);
-    cfg.NO2_periods = mat2cell(cfg.NO2_periods,ones(n_meas,1),2);
+    db=jsondecode(fileread(period_file));
+    cfg=db.datasets.(dataset_key);
     disp("Periods saved to JSON")
 
 end
 
 %% Load periods from JSON
+if ~isfield(cfg,'background') || isempty(cfg.background) || ...
+        ~isfield(cfg,'NO2_periods') || isempty(cfg.NO2_periods)
+    error('PAAS:MissingCalibrationPeriods','Select background and step intervals before fitting.');
+end
 
 % The JSON stores the exact wall-clock timestamps chosen in the plot. Reading
 % them back without timezone conversion preserves the annotated date/day that
@@ -360,6 +404,9 @@ for i = 1:n_laser
     end
 
     BG{i} = T(mask,:);
+    if height(BG{i})<2
+        error('PAAS:EmptyBackground','Background has fewer than two records at %d nm.',unique_wl(i));
+    end
 
 end
 
@@ -376,6 +423,9 @@ for p = 1:n_periods
                T.TimeStamp < NO2_periods(p,2);
 
         period_data{i,p} = T(mask,:);
+        if height(period_data{i,p})<2
+            error('PAAS:EmptyCalibrationStep','Step %d has fewer than two records at %d nm. Adjust the interval.',p,unique_wl(i));
+        end
 
     end
 
@@ -618,7 +668,7 @@ exportgraphics(gcf,...
 save(fullfile(savefolder,...
     sprintf('Calibration_%s.mat',dataset_date)), ...
     'calibration_data','resonance_correction_metadata','microphone_rh_correction_metadata', ...
-    'NO2_ppb','concentration_source')
+    'NO2_ppb','concentration_source','instrument_id','cfg')
 end
 
 
@@ -649,6 +699,7 @@ calibration_summary = table(wavelength_nm, cell_constant, ...
 
 % Fixed calibration-history order followed by the Numbers Notes column.
 fixed_wavelengths = [405, 473, 515, 660];
+if strcmp(instrument_id,'PAAS-4L-02-004'), fixed_wavelengths=[445,515,638,785]; end
 clipboard_fields = repmat({''}, 1, 2*numel(fixed_wavelengths) + 1);
 
 for i = 1:height(calibration_summary)
@@ -670,14 +721,14 @@ for i = 1:height(calibration_summary)
 end
 
 calibration_row = array2table(str2double(clipboard_fields(1:8)), ...
-    'VariableNames', {'C_405', 'C_473', 'C_515', 'C_660', ...
-    'Atn_405_dB', 'Atn_473_dB', 'Atn_515_dB', 'Atn_660_dB'});
+    'VariableNames', [arrayfun(@(w)sprintf('C_%d',w),fixed_wavelengths,'UniformOutput',false), ...
+    arrayfun(@(w)sprintf('Atn_%d_dB',w),fixed_wavelengths,'UniformOutput',false)]);
 disp(calibration_row)
 if ~isempty(clipboard_fields{end})
     fprintf('Note: %s\n', clipboard_fields{end})
 end
 
-copy_row_for_numbers(clipboard_fields)
+if copy_results_to_clipboard, copy_row_for_numbers(clipboard_fields); end
 
 
 %% FUNCTIONS

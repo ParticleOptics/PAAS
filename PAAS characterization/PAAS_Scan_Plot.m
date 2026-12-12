@@ -6,13 +6,15 @@
 % Optionally review and add each fitted scan to resonance_anchors.csv.
 
 script_root=fileparts(mfilename('fullpath'));
-addpath(fullfile(script_root,'..','PAAS main','src','physics'));
+addpath(genpath(fullfile(script_root,'..','PAAS main')));
 
-homeDir = char(java.lang.System.getProperty('user.home'));
-datafolder   = fullfile(homeDir,'/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/data/');
-outputfolder = fullfile(homeDir,'/Documents/Instruments/PAAS/PAAS-4L-02-005/Characterisation/Frequency scans/plots');
+instrument_id = 'PAAS-4L-02-004';
+local_paths=get_local_instrument_paths(instrument_id, ...
+    {'frequency_scan_data_folder','frequency_scan_results_folder'});
+datafolder=local_paths.frequency_scan_data_folder;
+outputfolder=local_paths.frequency_scan_results_folder;
 
-filename = 'paas_005_scan_261203.csv';
+filename = 'PAAS-4L_scan_10122026.csv';
 
 % Interactive anchor review is for PAAS-4L-02-005 only.
 % Set false for plot-only or unattended batch runs.
